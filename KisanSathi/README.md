@@ -153,7 +153,7 @@ cd ml && pytest         # after `pip install -r requirements-dev.txt`
 - Added proper error handling for invalid image uploads
 
 ### Localization
-- Added support for 19 languages including Sanskrit, Kokani, Manipuri, Nepali, Sindhi, and Kashmiri
+- Added support for 13 languages including urdu, Tamil, Odishi, kannad, Gujarat, and Marathi Etc.
 - Temporarily disabled RTL mode for Urdu to prevent layout issues until proper RTL CSS support is added
 - Enhanced language switcher with improved UI
 
@@ -164,6 +164,8 @@ cd ml && pytest         # after `pip install -r requirements-dev.txt`
 - Request spacing to prevent rate limit violations
 
 ### Admin Panel
+- Marketplace review and changes
+- support / help reviews
 - Disease report management with bulk operations
 - Training image review workflow
 - Cloudinary image integration for storage
