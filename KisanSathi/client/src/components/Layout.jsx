@@ -69,8 +69,10 @@ export default function Layout() {
   };
 
   return (
-    <div className="flex min-h-screen bg-stone-50 overflow-hidden">
+    <div className="flex flex-col min-h-screen bg-stone-50 overflow-hidden">
       <OfflineBanner />
+
+      <div className="flex flex-1 overflow-hidden relative">
 
       {/* Mobile Backdrop */}
       {mobileMenuOpen && (
@@ -341,6 +343,7 @@ export default function Layout() {
         <footer className="border-t border-slate-200 bg-white py-4 text-center text-xs text-slate-500 flex-shrink-0">
           {t('app.name')} — {t('app.tagline')}.
         </footer>
+      </div>
       </div>
     </div>
   );
