@@ -2,9 +2,9 @@ FROM python:3.11-slim
 
 WORKDIR /app
 
-# System deps for Pillow + OpenCV headless.
+# System deps for Pillow + OpenCV.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    libjpeg62-turbo-dev zlib1g-dev libglib2.0-0 \
+    libjpeg62-turbo-dev zlib1g-dev libglib2.0-0 libgl1 libxcb1 \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
