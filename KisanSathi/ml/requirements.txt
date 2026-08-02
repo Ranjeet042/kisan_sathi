@@ -1,0 +1,17 @@
+fastapi
+uvicorn[standard]
+pydantic
+scikit-learn
+joblib
+numpy
+pandas
+python-multipart
+Pillow
+
+# --- Disease pipeline: video -> YOLO -> EfficientNet -> Gemini -> gTTS ---
+opencv-python-headless
+ultralytics
+torch
+torchvision
+google-generativeai
+gTTS

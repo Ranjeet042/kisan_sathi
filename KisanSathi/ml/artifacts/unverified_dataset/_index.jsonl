@@ -1,0 +1,5 @@
+{"crop": "potato", "disease": "early_blight", "confidence": 0.9513, "source": "vision-fallback", "savedAt": "2026-07-31T22-10-42", "file": "2026-07-31T22-10-42_9dead4cc.jpg"}
+{"crop": "potato", "disease": "early_blight", "confidence": 0.9513, "source": "vision-fallback", "savedAt": "2026-07-31T22-11-47", "file": "2026-07-31T22-11-47_32ae37b3.jpg"}
+{"crop": "tomato", "disease": "early_blight_fruit_rot", "confidence": 0.9, "source": "vision-fallback", "savedAt": "2026-07-31T22-12-22", "file": "2026-07-31T22-12-22_2b15985d.jpeg"}
+{"crop": "tomato", "disease": "early_blight", "confidence": 0.85, "source": "vision-fallback", "savedAt": "2026-07-31T22-13-00", "file": "2026-07-31T22-13-00_bf05032d.jpeg"}
+{"crop": "chickpea", "disease": "chickpea_wilt", "confidence": 0.9928, "source": "vision-fallback", "savedAt": "2026-07-31T22-13-37", "file": "2026-07-31T22-13-37_c55989e7.jpeg"}

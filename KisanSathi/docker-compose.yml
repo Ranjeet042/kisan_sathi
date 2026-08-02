@@ -1,0 +1,66 @@
+version: "3.9"
+
+services:
+  # ── React Client (Vite build → Nginx static) ──
+  client:
+    build:
+      context: ./client
+      args:
+        VITE_API_BASE_URL: /api
+    container_name: kisansathi-client
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    networks:
+      - kisansathi-net
+    depends_on:
+      - server
+
+  # ── Node.js API Server ──
+  server:
+    build:
+      context: ./server
+    container_name: kisansathi-server
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    env_file:
+      - ./server/.env
+    environment:
+      - NODE_ENV=production
+      - ML_SERVICE_URL=http://ml:8000
+      - CLIENT_ORIGIN=${CLIENT_ORIGIN:-https://yourdomain.com}
+      - CLIENT_URL=${CLIENT_ORIGIN:-https://yourdomain.com}
+      - GOOGLE_CALLBACK_URL=${GOOGLE_CALLBACK_URL:-https://yourdomain.com/api/auth/google/callback}
+    volumes:
+      - server-uploads:/app/uploads
+    networks:
+      - kisansathi-net
+    depends_on:
+      ml:
+        condition: service_started
+
+  # ── Python ML Service (FastAPI + PyTorch) ──
+  ml:
+    build:
+      context: ./ml
+    container_name: kisansathi-ml
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./ml/.env
+    environment:
+      - CORS_ORIGINS=${CLIENT_ORIGIN:-https://yourdomain.com},http://server:5000
+    volumes:
+      - ml-artifacts:/app/artifacts
+    networks:
+      - kisansathi-net
+
+volumes:
+  server-uploads:
+  ml-artifacts:
+
+networks:
+  kisansathi-net:
+    driver: bridge

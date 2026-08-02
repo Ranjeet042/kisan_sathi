@@ -1,0 +1,8 @@
+{
+  "crop": "tomato",
+  "disease": "early_blight",
+  "confidence": 0.85,
+  "source": "vision-fallback",
+  "savedAt": "2026-07-31T22-13-00",
+  "file": "2026-07-31T22-13-00_bf05032d.jpeg"
+}
