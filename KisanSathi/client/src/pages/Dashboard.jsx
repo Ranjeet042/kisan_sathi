@@ -141,7 +141,6 @@ export default function Dashboard() {
     { to: '/chat', label: t('dashboard.quickChat'), icon: MessageCircle, color: 'from-violet-500 to-purple-600', bg: 'bg-violet-50' },
     { to: '/crop-recommendation', label: t('dashboard.quickCrops'), icon: Leaf, color: 'from-emerald-500 to-emerald-600', bg: 'bg-emerald-50' },
     { to: '/disease-detection', label: t('dashboard.quickDisease'), icon: Bug, color: 'from-red-500 to-pink-600', bg: 'bg-red-50' },
-    { to: '/soil-analysis', label: t('dashboard.quickSoil'), icon: FlaskConical, color: 'from-amber-500 to-yellow-600', bg: 'bg-amber-50' },
     { to: '/ocr', label: t('dashboard.quickOcr'), icon: ScanText, color: 'from-blue-500 to-indigo-600', bg: 'bg-blue-50' },
     { to: '/marketplace', label: t('dashboard.quickMarketplace'), icon: Store, color: 'from-orange-500 to-red-600', bg: 'bg-orange-50' },
     { to: '/schemes', label: t('dashboard.quickSchemes'), icon: Landmark, color: 'from-indigo-500 to-blue-600', bg: 'bg-indigo-50' },
