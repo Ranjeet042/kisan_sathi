@@ -225,7 +225,7 @@ export async function complete({ messages, prompt, system, signal }) {
   try {
     return await geminiComplete({ messages, prompt, system, signal });
   } catch (err) {
-    if (err?.code === 'ai_rate_limited' || err?.code === 'ai_unavailable') {
+    if (err?.code === 'ai_rate_limited' || err?.code === 'ai_unavailable' || err?.code === 'ai_network_error') {
       const groqText = await callGroq({ system, prompt, messages });
       if (groqText != null) return groqText;
     }
@@ -262,7 +262,7 @@ export async function completeVisionJson({ imageBase64, mimeType, prompt, system
     return safeJsonParse(text);
   } catch (err) {
     const args = err instanceof ApiError ? [err.status, err.message, err.code] : geminiErrorArgs(err, 'Gemini vision error');
-    if (args[2] === 'ai_rate_limited' || args[2] === 'ai_unavailable') {
+    if (args[2] === 'ai_rate_limited' || args[2] === 'ai_unavailable' || args[2] === 'ai_network_error') {
       const orText = await callOpenRouterVision({ system, prompt, imageBase64, mimeType });
       if (orText != null) return safeJsonParse(orText);
     }
