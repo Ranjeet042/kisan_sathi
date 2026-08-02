@@ -132,16 +132,12 @@ async function callGeminiRotating(buildUrl, body) {
       lastErr = err;
       const status = err?.response?.status;
       recordFailure('gemini', i);
-      
-      // 429/503 = quota/overload (the usual case). 404 = model-not-found —
-      // this can happen per-key if a key's Google Cloud project doesn't
-      // have that model enabled/available in its region, so a different
-      // key can genuinely succeed where this one 404s; worth rotating too.
-      const retryable = status === 429 || status === 503 || status === 404;
+      const isNetworkError = !err.response || err.code === 'ECONNABORTED' || err.message?.includes('timeout') || err.message?.includes('Network Error');
+      const retryable = status === 429 || status === 503 || status === 404 || isNetworkError;
       // eslint-disable-next-line no-console
       console.warn(`[ai] Gemini key ${i + 1}/${GEMINI_KEYS.length} failed (status ${status || 'network'})${retryable && i < GEMINI_KEYS.length - 1 ? ' — rotating to next key' : ''}`);
       
-      if (!retryable) break; // non-quota error (bad request etc) — rotating keys won't fix it, fail fast
+      if (!retryable) break; // non-quota/non-network error (e.g., bad request/invalid inputs) — rotating keys won't fix it, fail fast
     }
   }
   
