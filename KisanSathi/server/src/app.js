@@ -15,6 +15,9 @@ import { notFoundHandler, errorHandler } from './middleware/error.middleware.js'
 
 const app = express();
 
+// Trust reverse proxy (Nginx) for secure rate-limiting
+app.set('trust proxy', 1);
+
 // Initialize passport
 app.use(passport.initialize());
 

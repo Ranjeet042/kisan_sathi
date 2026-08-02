@@ -123,7 +123,7 @@ async function callGeminiRotating(buildUrl, body) {
     try {
       attemptedKeys++;
       // eslint-disable-next-line no-await-in-loop
-      const { data } = await scheduleGeminiCall(() => axios.post(buildUrl(key), body, { timeout: 25_000 }));
+      const { data } = await scheduleGeminiCall(() => axios.post(buildUrl(key), body, { timeout: 10_000 }));
       recordSuccess('gemini', i);
       // eslint-disable-next-line no-console
       console.log(`[ai] Gemini key ${i + 1}/${GEMINI_KEYS.length} succeeded`);
@@ -166,7 +166,7 @@ async function callGroq({ system, prompt, messages }) {
     const { data } = await axios.post(
       'https://api.groq.com/openai/v1/chat/completions',
       { model: config.GROQ_MODEL, messages: chatMessages, max_tokens: GEMINI_MAX_OUTPUT_TOKENS, temperature: 0.4 },
-      { headers: { Authorization: `Bearer ${config.GROQ_API_KEY}` }, timeout: 20_000 },
+      { headers: { Authorization: `Bearer ${config.GROQ_API_KEY}` }, timeout: 10_000 },
     );
     // eslint-disable-next-line no-console
     console.log('[ai] Groq fallback succeeded');
@@ -207,7 +207,7 @@ async function callOpenRouterVision({ system, prompt, imageBase64, mimeType }) {
     const { data } = await axios.post(
       'https://openrouter.ai/api/v1/chat/completions',
       { models: OPENROUTER_VISION_FALLBACKS, messages, max_tokens: GEMINI_MAX_OUTPUT_TOKENS, temperature: 0.2 },
-      { headers: { Authorization: `Bearer ${config.OPENROUTER_API_KEY}` }, timeout: 30_000 },
+      { headers: { Authorization: `Bearer ${config.OPENROUTER_API_KEY}` }, timeout: 15_000 },
     );
     // eslint-disable-next-line no-console
     console.log(`[ai] OpenRouter vision fallback succeeded (model used: ${data?.model || 'unknown'})`);
