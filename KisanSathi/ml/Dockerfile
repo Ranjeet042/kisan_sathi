@@ -4,7 +4,7 @@ WORKDIR /app
 
 # System deps for Pillow + OpenCV headless.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    libjpeg62-turbo-dev zlib1g-dev libgl1-mesa-glx libglib2.0-0 \
+    libjpeg62-turbo-dev zlib1g-dev libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .

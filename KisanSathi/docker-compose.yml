@@ -1,4 +1,3 @@
-version: "3.9"
 
 services:
   # ── React Client (Vite build → Nginx static) ──
