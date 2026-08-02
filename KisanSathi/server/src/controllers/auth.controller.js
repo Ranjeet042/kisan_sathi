@@ -7,6 +7,8 @@ import { signToken } from '../services/token.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { isSupportedLang } from '../utils/languages.js';
+import { farmProfileSchema } from '../utils/farm.schema.js';
+import { paginate, parsePagination } from '../utils/pagination.js';
 
 const registerSchema = z.object({
   name: z.string().min(2).max(80),
@@ -14,16 +16,7 @@ const registerSchema = z.object({
   email: z.string().email(),
   password: z.string().min(6).max(72),
   language: z.string().refine(isSupportedLang, 'unsupported language').optional(),
-  farm: z.object({
-    name: z.string().optional(),
-    lat: z.number().optional(),
-    lon: z.number().optional(),
-    state: z.string().optional(),
-    district: z.string().optional(),
-    village: z.string().optional(),
-    areaHectares: z.number().optional(),
-    soilType: z.string().optional(),
-  }).optional(),
+  farm: farmProfileSchema.optional(),
 });
 
 export const register = asyncHandler(async (req, res) => {
@@ -97,16 +90,7 @@ const updateProfileSchema = z.object({
   name: z.string().min(2).max(80).optional(),
   email: z.string().email().optional().nullable(),
   language: z.string().refine(isSupportedLang).optional(),
-  farm: z.object({
-    name: z.string().optional(),
-    lat: z.number().optional(),
-    lon: z.number().optional(),
-    state: z.string().optional(),
-    district: z.string().optional(),
-    village: z.string().optional(),
-    areaHectares: z.number().optional(),
-    soilType: z.string().optional(),
-  }).optional(),
+  farm: farmProfileSchema.optional(),
   crops: z.array(z.string()).optional(),
   experienceYears: z.number().min(0).max(80).optional(),
 });
@@ -253,19 +237,18 @@ export const resetPassword = asyncHandler(async (req, res) => {
 
 // Admin-only: list users with search + pagination.
 export const adminListUsers = asyncHandler(async (req, res) => {
-  const { q = '', page = 1, limit = 20, role } = req.query;
+  const { q = '', role } = req.query;
   const filter = {};
   if (q) filter.$or = [
     { name: { $regex: q, $options: 'i' } },
     { phone: { $regex: q, $options: 'i' } },
   ];
   if (role) filter.role = role;
-  const skip = (Number(page) - 1) * Number(limit);
-  const [users, total] = await Promise.all([
-    User.find(filter).sort({ createdAt: -1 }).skip(skip).limit(Number(limit)).lean(),
-    User.countDocuments(filter),
-  ]);
-  res.json({ users: users.map((u) => ({ ...u, passwordHash: undefined })), total, page: Number(page), limit: Number(limit) });
+  const { items, total, page, limit } = await paginate(User, filter, {
+    ...parsePagination(req.query),
+    refine: (query) => query.lean(),
+  });
+  res.json({ users: items.map((u) => ({ ...u, passwordHash: undefined })), total, page, limit });
 });
 
 export const adminSetActive = asyncHandler(async (req, res) => {

@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Upload, Send, AlertCircle, CheckCircle2, Loader2, User, Mail, Phone } from 'lucide-react';
 import { createTicket } from '../api/support.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { getErrorMessage } from '../lib/apiError.js';
 
 export default function SupportModal({ isOpen, onClose }) {
   const { t } = useTranslation();
@@ -85,7 +86,7 @@ export default function SupportModal({ isOpen, onClose }) {
         setPreviewImages([]);
       }, 2000);
     } catch (err) {
-      setError(err?.response?.data?.error?.message || t('support.errorSubmitFailed'));
+      setError(getErrorMessage(err, t('support.errorSubmitFailed')));
     } finally {
       setLoading(false);
     }

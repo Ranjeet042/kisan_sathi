@@ -7,6 +7,7 @@ import { getWeather } from '../services/weather.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { isSupportedLang } from '../utils/languages.js';
+import { paginate, parsePagination } from '../utils/pagination.js';
 
 const sendSchema = z.object({
  sessionId: z.string().nullish(),
@@ -77,13 +78,12 @@ export const send = asyncHandler(async (req, res) => {
 });
 
 export const history = asyncHandler(async (req, res) => {
-  const { page = 1, limit = 20 } = req.query;
-  const skip = (Number(page) - 1) * Number(limit);
-  const [items, total] = await Promise.all([
-    Chat.find({ user: req.userId }).sort({ updatedAt: -1 }).skip(skip).limit(Number(limit)).lean(),
-    Chat.countDocuments({ user: req.userId }),
-  ]);
-  res.json({ items, total, page: Number(page), limit: Number(limit) });
+  const { items, total, page, limit } = await paginate(Chat, { user: req.userId }, {
+    ...parsePagination(req.query),
+    sort: { updatedAt: -1 },
+    refine: (query) => query.lean(),
+  });
+  res.json({ items, total, page, limit });
 });
 
 export const getSession = asyncHandler(async (req, res) => {

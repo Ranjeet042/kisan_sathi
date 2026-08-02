@@ -8,6 +8,7 @@ import { Listing } from '../models/Listing.js';
 import { ApiError } from '../utils/ApiError.js';
 import { upload } from "../middleware/upload.middleware.js";
 import { uploadImage } from '../utils/cloudinary.js';
+import { paginate, parsePagination } from '../utils/pagination.js';
 const r = Router();
 
 const listingSchema = z.object({
@@ -31,7 +32,7 @@ const listingSchema = z.object({
 });
 
 r.get('/', authOptional, asyncHandler(async (req, res) => {
-  const { q = '', type, district, state, near, page = 1, limit = 20 } = req.query;
+  const { q = '', type, district, state, near } = req.query;
   const filter = { status: 'active' };
   if (q) filter.title = { $regex: q, $options: 'i' };
   if (type) filter.type = type;
@@ -47,12 +48,11 @@ r.get('/', authOptional, asyncHandler(async (req, res) => {
       filter['location.lon'] = { $gte: lon - dLon, $lte: lon + dLon };
     }
   }
-  const skip = (Number(page) - 1) * Number(limit);
-  const [items, total] = await Promise.all([
-    Listing.find(filter).sort({ createdAt: -1 }).skip(skip).limit(Number(limit)).populate('seller', 'name phone farm.district farm.state farm.village'),
-    Listing.countDocuments(filter),
-  ]);
-  res.json({ items, total, page: Number(page), limit: Number(limit) });
+  const { items, total, page, limit } = await paginate(Listing, filter, {
+    ...parsePagination(req.query),
+    refine: (query) => query.populate('seller', 'name phone farm.district farm.state farm.village'),
+  });
+  res.json({ items, total, page, limit });
 }));
 
 r.get('/mine', authRequired, asyncHandler(async (req, res) => {

@@ -5,6 +5,8 @@ import { Leaf, TrendingUp, Droplets, Thermometer, CloudRain, MapPin, Wheat, Spar
 import { recommendCrops, predictYield } from '../api/recommendations.js';
 import { useLang } from '../context/LangContext.jsx';
 import { ICAR_SOIL_TYPES } from '../lib/icarSoilTypes.js';
+import PageHeader from '../components/PageHeader.jsx';
+import SubmitButton from '../components/SubmitButton.jsx';
 
 const SEASONS = ['kharif', 'rabi', 'zaid'];
 
@@ -57,13 +59,10 @@ export default function CropRecommendation() {
 
   return (
     <div className="space-y-8">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-      >
-        <h1 className="font-display text-3xl font-bold text-slate-900">{t('cropRec.title')}</h1>
-        <p className="text-slate-600 mt-2">Get personalized crop recommendations based on your soil, climate, and location</p>
-      </motion.div>
+      <PageHeader
+        title={t('cropRec.title')}
+        subtitle="Get personalized crop recommendations based on your soil, climate, and location"
+      />
 
       <motion.form
         initial={{ opacity: 0, y: 20 }}
@@ -173,28 +172,16 @@ export default function CropRecommendation() {
           transition={{ delay: 0.5 }}
           className="flex items-end sm:col-span-2 lg:col-span-3"
         >
-          <motion.button
-            type="submit"
+          <SubmitButton
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
             className="group w-full rounded-2xl bg-gradient-to-r from-emerald-600 to-emerald-500 px-8 py-4 font-semibold text-white shadow-lg shadow-emerald-500/30 transition-all hover:from-emerald-700 hover:to-emerald-600 hover:shadow-xl hover:shadow-emerald-500/40 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-            disabled={loading}
+            loading={loading}
+            loadingLabel={t('cropRec.loading')}
           >
-            {loading ? (
-              <span className="flex items-center justify-center gap-2">
-                <svg className="h-5 w-5 animate-spin" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                </svg>
-                {t('cropRec.loading')}
-              </span>
-            ) : (
-              <span className="flex items-center justify-center gap-2">
-                <Sparkles size={18} />
-                {t('cropRec.submit')}
-              </span>
-            )}
-          </motion.button>
+            <Sparkles size={18} />
+            {t('cropRec.submit')}
+          </SubmitButton>
         </motion.div>
       </motion.form>
 

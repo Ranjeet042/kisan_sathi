@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { Landmark, Search, CheckCircle2, ChevronDown, ChevronUp, ExternalLink, Sparkles, ArrowRight, Filter } from 'lucide-react';
 import { listSchemes, checkEligibility } from '../api/schemes.js';
+import PageHeader from '../components/PageHeader.jsx';
 
 // Indian states + UTs for the eligibility form. Empty value = "All India / not sure".
 const INDIAN_STATES = [
@@ -41,13 +42,10 @@ export default function Schemes() {
 
   return (
     <div className="space-y-8">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-      >
-        <h1 className="font-display text-3xl font-bold text-slate-900">{t('schemesPage.title')}</h1>
-        <p className="text-slate-600 mt-2">Find government schemes and subsidies for farmers</p>
-      </motion.div>
+      <PageHeader
+        title={t('schemesPage.title')}
+        subtitle="Find government schemes and subsidies for farmers"
+      />
 
       <motion.form
         initial={{ opacity: 0, y: 20 }}

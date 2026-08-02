@@ -5,6 +5,7 @@ import { User, Mail, Sparkles, ArrowRight, Save } from 'lucide-react';
 import { updateProfile } from '../api/auth.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { ICAR_SOIL_TYPES } from '../lib/icarSoilTypes.js';
+import { getErrorMessage } from '../lib/apiError.js';
 
 export default function Profile() {
   const { t } = useTranslation();
@@ -42,7 +43,7 @@ export default function Profile() {
       login(token, updated);
       setSaved(true);
     } catch (err) {
-      setError(err?.response?.data?.error?.message || t('profilePage.errorGeneric'));
+      setError(getErrorMessage(err, t('profilePage.errorGeneric')));
     }
   };
 

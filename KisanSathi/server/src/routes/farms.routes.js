@@ -2,12 +2,12 @@
 // Aliases: getFarm → /me, listFarms → /me.
 
 import { Router } from 'express';
-import { z } from 'zod';
 import { authRequired } from '../middleware/auth.middleware.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { User } from '../models/User.js';
 import { YieldPrediction } from '../models/YieldPrediction.js';
 import { ApiError } from '../utils/ApiError.js';
+import { farmSchema } from '../utils/farm.schema.js';
 
 const r = Router();
 r.use(authRequired);
@@ -24,17 +24,6 @@ r.get('/me', asyncHandler(async (req, res) => {
   if (!u) throw new ApiError(404, 'User not found', 'not_found');
   res.json({ farm: u.farm || {} });
 }));
-
-const farmSchema = z.object({
-  name: z.string().optional(),
-  lat: z.number().optional(),
-  lon: z.number().optional(),
-  state: z.string().optional(),
-  district: z.string().optional(),
-  village: z.string().optional(),
-  areaHectares: z.number().optional(),
-  soilType: z.enum(['alluvial', 'black', 'red_yellow', 'laterite', 'arid_desert', 'saline_alkaline', 'peaty_marshy', 'forest_mountain', 'unknown']).optional(),
-});
 
 r.put('/me', asyncHandler(async (req, res) => {
   const farm = farmSchema.parse(req.body);

@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import { ScanText, Upload, Copy, Languages, MessageCircle } from 'lucide-react';
 import { useLang } from '../context/LangContext.jsx';
 import { translateText } from '../api/ai.js';
+import PageHeader from '../components/PageHeader.jsx';
 
 // Client-side OCR via tesseract.js (WASM) — no server round-trip needed, and
 // the recognition language follows whatever the app's language switcher is
@@ -79,13 +80,10 @@ export default function Ocr() {
 
   return (
     <div className="space-y-8">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-      >
-        <h1 className="font-display text-3xl font-bold text-slate-900">{t('ocrPage.title')}</h1>
-        <p className="mt-2 text-slate-600">{t('ocrPage.subtitle')}</p>
-      </motion.div>
+      <PageHeader
+        title={t('ocrPage.title')}
+        subtitle={t('ocrPage.subtitle')}
+      />
 
       <motion.div
         initial={{ opacity: 0, y: 20 }}
