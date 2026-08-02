@@ -159,9 +159,9 @@ export default function Home() {
                 initial={{ opacity: 0, y: -20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.2 }}
-                className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm text-white backdrop-blur-md border border-white/20 mb-6"
+                className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm text-white backdrop-blur-md border border-white/20 mb-6"
               >
-                <ShieldCheck className="h-4 w-4 text-amber-400" />
+                <ShieldCheck className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-amber-400" />
                 <span>{t('home.trustBadge')}</span>
               </motion.div>
               
@@ -169,7 +169,7 @@ export default function Home() {
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.3 }}
-                className="font-display text-4xl font-bold text-white sm:text-5xl lg:text-6xl leading-tight"
+                className="font-display text-3xl font-bold text-white sm:text-5xl lg:text-6xl leading-tight"
               >
                 {t('home.heroTitle')}
               </motion.h1>
@@ -178,7 +178,7 @@ export default function Home() {
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.4 }}
-                className="mt-6 text-lg text-white/90 sm:text-xl max-w-2xl"
+                className="mt-6 text-base text-white/90 sm:text-lg lg:text-xl max-w-2xl"
               >
                 {t('home.heroSubtitle')}
               </motion.p>
