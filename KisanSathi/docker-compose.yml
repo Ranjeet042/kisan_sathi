@@ -28,9 +28,6 @@ services:
     environment:
       - NODE_ENV=production
       - ML_SERVICE_URL=http://ml:8000
-      - CLIENT_ORIGIN=${CLIENT_ORIGIN:-https://yourdomain.com}
-      - CLIENT_URL=${CLIENT_ORIGIN:-https://yourdomain.com}
-      - GOOGLE_CALLBACK_URL=${GOOGLE_CALLBACK_URL:-https://yourdomain.com/api/auth/google/callback}
     volumes:
       - server-uploads:/app/uploads
     networks:
@@ -49,8 +46,7 @@ services:
       - "8000:8000"
     env_file:
       - ./ml/.env
-    environment:
-      - CORS_ORIGINS=${CLIENT_ORIGIN:-https://yourdomain.com},http://server:5000
+
     volumes:
       - ml-artifacts:/app/artifacts
     networks:
