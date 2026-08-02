@@ -27,10 +27,18 @@ r.get('/', authOptional, asyncHandler(async (req, res) => {
     next24h: wx.forecast.slice(0, 8),
     next7d: wx.forecast,
   };
+  // The AI parts are best-effort: weather alone is still useful. Report which
+  // ones degraded instead of returning bare nulls the client can't explain.
+  const degraded = [];
   let ai;
   try {
     ai = await weatherAdvisory({ weather: wxSummary, cropSlug: input.cropSlug, language: input.language });
-  } catch { ai = null; }
+  } catch (err) {
+    // eslint-disable-next-line no-console
+    console.error('[advisory] weatherAdvisory failed:', err?.message || err);
+    ai = null;
+    degraded.push('ai');
+  }
   let answer = null;
   if (input.question) {
     try {
@@ -39,9 +47,14 @@ r.get('/', authOptional, asyncHandler(async (req, res) => {
         language: input.language,
         context: { weather: wxSummary, cropSlug: input.cropSlug },
       });
-    } catch { answer = null; }
+    } catch (err) {
+      // eslint-disable-next-line no-console
+      console.error('[advisory] chatAnswer failed:', err?.message || err);
+      answer = null;
+      degraded.push('answer');
+    }
   }
-  res.json({ weather: wxSummary, ai, answer });
+  res.json({ weather: wxSummary, ai, answer, degraded });
 }));
 
 export default r;

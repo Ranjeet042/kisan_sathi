@@ -22,9 +22,20 @@ export default function MarketplaceDetail() {
   const navigate = useNavigate();
   const [item, setItem] = useState(null);
   const [activeImg, setActiveImg] = useState(0);
+  const [loadError, setLoadError] = useState(null);
 
-  useEffect(() => { getListing(id).then(setItem).catch(() => setItem(null)); }, [id]);
+  useEffect(() => {
+    setLoadError(null);
+    getListing(id)
+      .then(setItem)
+      .catch((err) => {
+        // Without this the page would sit on "Loading…" forever.
+        setItem(null);
+        setLoadError(err?.response?.data?.error?.message || t('common.error'));
+      });
+  }, [id, t]);
 
+  if (loadError) return <p className="text-rose-600">{loadError}</p>;
   if (!item) return <p className="text-slate-500">{t('common.loading')}</p>;
 
   const isOwner = user && item.seller?._id === user._id;

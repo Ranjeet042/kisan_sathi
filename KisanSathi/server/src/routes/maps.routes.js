@@ -4,6 +4,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { ApiError } from '../utils/ApiError.js';
 import axios from 'axios';
 
 const r = Router();
@@ -28,8 +29,12 @@ r.get('/geocode', asyncHandler(async (req, res) => {
         bbox: top.boundingbox?.map(Number),
       },
     });
-  } catch {
-    res.json({ result: null });
+  } catch (err) {
+    // A geocoder outage is not the same as "no such place" — say so instead of
+    // returning an empty result the client renders as a failed search.
+    // eslint-disable-next-line no-console
+    console.error('[maps] geocode lookup failed:', err?.message || err);
+    throw new ApiError(502, 'Geocoding service is unavailable, please try again', 'geocode_unavailable');
   }
 }));
 

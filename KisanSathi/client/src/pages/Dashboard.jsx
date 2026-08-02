@@ -105,15 +105,18 @@ export default function Dashboard() {
   const [forecast, setForecast] = useState([]);
   const [yields, setYields] = useState([]);
   const [unread, setUnread] = useState(0);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
-    getCurrentWeather(coords.lat, coords.lon).then(setWeather).catch(() => {});
-    getForecast(coords.lat, coords.lon).then(setForecast).catch(() => {});
+    getCurrentWeather(coords.lat, coords.lon).then(setWeather).catch((err) => console.error('[dashboard] current weather failed:', err));
+    getForecast(coords.lat, coords.lon).then(setForecast).catch((err) => console.error('[dashboard] forecast failed:', err));
   }, [coords]);
 
   useEffect(() => {
-    getYieldHistory().then(setYields).catch(() => {});
-    listNotifications({ unread: true, limit: 1 }).then((d) => setUnread(d.unreadCount || 0)).catch(() => {});
+    getYieldHistory().then(setYields).catch((err) => console.error('[dashboard] yield history failed:', err));
+    listNotifications({ unread: true, limit: 1 })
+      .then((d) => setUnread(d.unreadCount || 0))
+      .catch((err) => console.error('[dashboard] notification count failed:', err));
   }, []);
 
   const totalIncome = useMemo(
@@ -122,11 +125,14 @@ export default function Dashboard() {
   );
 
   const removeYieldEstimate = async (id) => {
+    setError(null);
     try {
       await deleteYieldEstimate(id);
       setYields((prev) => prev.filter((y) => y._id !== id));
-    } catch {
-      // delete fail ho gaya toh list waisi hi rehne do
+    } catch (err) {
+      // The row stays in the list on failure — tell the farmer why.
+      console.error('[dashboard] failed to delete yield estimate:', err);
+      setError(err?.response?.data?.error?.message || t('common.error'));
     }
   };
 
@@ -167,6 +173,9 @@ export default function Dashboard() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-emerald-50 to-blue-50">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
+        {error && (
+          <p role="alert" className="mb-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-700">{error}</p>
+        )}
         
         {/* Premium Greeting Section */}
         <motion.div 

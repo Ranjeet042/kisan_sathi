@@ -182,6 +182,10 @@ export async function runWeatherAlertSweep() {
           body: 'Cover sensitive seedlings and avoid irrigation at night.',
         });
       }
-    } catch { /* ignore per-user */ }
+    } catch (err) {
+      // One farmer's alert failing must not abort the sweep, but it must be visible.
+      // eslint-disable-next-line no-console
+      console.error(`[weather] alert sweep failed for user ${u._id}:`, err?.message || err);
+    }
   }
 }

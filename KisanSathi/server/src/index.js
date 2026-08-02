@@ -31,6 +31,19 @@ async function bootstrap() {
   };
   process.on('SIGINT', shutdown('SIGINT'));
   process.on('SIGTERM', shutdown('SIGTERM'));
+
+  // Never let a rejected promise or a thrown async callback disappear silently.
+  process.on('unhandledRejection', (reason) => {
+    // eslint-disable-next-line no-console
+    console.error('[kisansathi-server] unhandled promise rejection', reason);
+  });
+  process.on('uncaughtException', (err) => {
+    // eslint-disable-next-line no-console
+    console.error('[kisansathi-server] uncaught exception — exiting', err);
+    stopSchedulers();
+    server.close(() => process.exit(1));
+    setTimeout(() => process.exit(1), 5000).unref();
+  });
 }
 
 bootstrap().catch((err) => {

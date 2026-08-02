@@ -4,6 +4,8 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { z } from 'zod';
+import multer from 'multer';
 
 import { errorHandler, notFoundHandler } from '../src/middleware/error.middleware.js';
 import { requireRole, authRequired, authOptional } from '../src/middleware/auth.middleware.js';
@@ -71,6 +73,47 @@ test('errorHandler falls back to 500 internal_error for unknown errors', () => {
   console.error = originalError;
   assert.equal(res.statusCode, 500);
   assert.equal(res.body.error.code, 'internal_error');
+});
+
+test('errorHandler maps a ZodError to 400 validation_error with field details', () => {
+  const res = mockRes();
+  const schema = z.object({ lat: z.coerce.number() });
+  let thrown;
+  try { schema.parse({ lat: 'abc' }); } catch (err) { thrown = err; }
+  errorHandler(thrown, {}, res, () => {});
+  assert.equal(res.statusCode, 400);
+  assert.equal(res.body.error.code, 'validation_error');
+  assert.ok(res.body.error.details.lat);
+});
+
+test('errorHandler maps an oversized upload to 413', () => {
+  const res = mockRes();
+  errorHandler(new multer.MulterError('LIMIT_FILE_SIZE', 'images'), {}, res, () => {});
+  assert.equal(res.statusCode, 413);
+  assert.equal(res.body.error.code, 'limit_file_size');
+});
+
+test('errorHandler maps other multer errors to 400', () => {
+  const res = mockRes();
+  errorHandler(new multer.MulterError('LIMIT_FILE_COUNT', 'images'), {}, res, () => {});
+  assert.equal(res.statusCode, 400);
+  assert.equal(res.body.error.code, 'limit_file_count');
+});
+
+test('errorHandler maps a malformed JSON body to 400 invalid_json', () => {
+  const res = mockRes();
+  const err = new SyntaxError('Unexpected token');
+  err.body = '{oops';
+  errorHandler(err, {}, res, () => {});
+  assert.equal(res.statusCode, 400);
+  assert.equal(res.body.error.code, 'invalid_json');
+});
+
+test('errorHandler maps a Mongoose CastError to 400 invalid_id', () => {
+  const res = mockRes();
+  errorHandler({ name: 'CastError', path: '_id' }, {}, res, () => {});
+  assert.equal(res.statusCode, 400);
+  assert.equal(res.body.error.code, 'invalid_id');
 });
 
 // --- auth.middleware.js ------------------------------------------------------

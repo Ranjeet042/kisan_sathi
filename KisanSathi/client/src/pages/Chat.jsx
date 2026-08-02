@@ -36,10 +36,13 @@ export default function Chat() {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
+  const [sessionError, setSessionError] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(() => typeof window === 'undefined' || window.innerWidth >= 768);
   const bottomRef = useRef(null);
 
-  const loadSessions = () => listSessions({ limit: 50 }).then((d) => setSessions(d.items || [])).catch(() => {});
+  const loadSessions = () => listSessions({ limit: 50 })
+    .then((d) => setSessions(d.items || []))
+    .catch((err) => console.error('[chat] failed to load sessions:', err));
 
   // Load the session list, and resume the most recent conversation, if any.
   useEffect(() => {
@@ -52,7 +55,7 @@ export default function Chat() {
         setSessionId(chat._id);
         setMessages(chat.messages || []);
       })
-      .catch(() => {});
+      .catch((err) => console.error('[chat] failed to resume last session:', err));
   }, []);
 
   useEffect(() => {
@@ -87,21 +90,29 @@ export default function Chat() {
 
   const openSession = async (id) => {
     if (id === sessionId) return;
+    setSessionError(null);
     try {
       const chat = await getSession(id);
       setSessionId(chat._id);
       setMessages(chat.messages || []);
-    } catch { /* ignore */ }
+    } catch (err) {
+      console.error('[chat] failed to open session:', err);
+      setSessionError(err?.response?.data?.error?.message || t('common.error'));
+    }
   };
 
   const removeSession = async (id, e) => {
     e.stopPropagation();
     if (!window.confirm(t('chat.confirmDelete') || 'Ye baatcheet delete karein?')) return;
+    setSessionError(null);
     try {
       await deleteSession(id);
       setSessions((s) => s.filter((it) => it._id !== id));
       if (id === sessionId) startNewChat();
-    } catch { /* ignore */ }
+    } catch (err) {
+      console.error('[chat] failed to delete session:', err);
+      setSessionError(err?.response?.data?.error?.message || t('common.error'));
+    }
   };
 
   const send = async (e) => {
@@ -232,6 +243,9 @@ export default function Chat() {
             <h1 className="font-display text-2xl font-bold text-slate-900">{t('chat.title')}</h1>
           </div>
         </motion.div>
+        {sessionError && (
+          <p role="alert" className="mb-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-700">{sessionError}</p>
+        )}
         <motion.div 
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
