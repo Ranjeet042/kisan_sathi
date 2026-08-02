@@ -7,7 +7,9 @@ import assert from 'node:assert/strict';
 
 import { errorHandler, notFoundHandler } from '../src/middleware/error.middleware.js';
 import { requireRole, authRequired, authOptional } from '../src/middleware/auth.middleware.js';
+import { sanitizeMongoInput } from '../src/middleware/sanitize.middleware.js';
 import { ApiError } from '../src/utils/ApiError.js';
+import { containsRegex } from '../src/utils/regex.js';
 
 function mockRes() {
   const res = {
@@ -130,4 +132,26 @@ test('authOptional proceeds with no user on a malformed token, rather than faili
   authOptional(req, {}, () => { called = true; });
   assert.equal(called, true);
   assert.equal(req.user, undefined);
+});
+
+// --- sanitize.middleware.js -------------------------------------------------
+
+test('sanitizeMongoInput strips operator and dotted keys from body, query and params', () => {
+  const req = {
+    body: { phone: { $ne: null }, nested: [{ 'a.b': 1, ok: 2 }] },
+    query: { q: 'rice', $where: 'sleep(1000)' },
+    params: { id: '123' },
+  };
+  let called = false;
+  sanitizeMongoInput(req, {}, () => { called = true; });
+  assert.equal(called, true);
+  assert.deepEqual(req.body, { phone: {}, nested: [{ ok: 2 }] });
+  assert.deepEqual(req.query, { q: 'rice' });
+  assert.deepEqual(req.params, { id: '123' });
+});
+
+// --- utils/regex.js ---------------------------------------------------------
+
+test('containsRegex escapes regex metacharacters in a search term', () => {
+  assert.deepEqual(containsRegex('a.*(b'), { $regex: 'a\\.\\*\\(b', $options: 'i' });
 });

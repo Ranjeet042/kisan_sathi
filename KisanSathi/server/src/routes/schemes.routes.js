@@ -8,16 +8,17 @@ import { Notification } from '../models/Notification.js';
 import { explainSchemes } from '../services/ai.service.js';
 import { isSupportedLang } from '../utils/languages.js';
 import { authOptional, authRequired } from '../middleware/auth.middleware.js';
+import { containsRegex } from '../utils/regex.js';
 
 const r = Router();
 
 r.get('/', asyncHandler(async (req, res) => {
   const { q = '', level, state, category, page = 1, limit = 50 } = req.query;
   const filter = {};
-  if (q) filter.$or = [{ name: { $regex: q, $options: 'i' } }, { slug: { $regex: q, $options: 'i' } }];
-  if (level) filter.level = level;
-  if (state) filter.state = state;
-  if (category) filter.category = category;
+  if (q) filter.$or = [{ name: containsRegex(q) }, { slug: containsRegex(q) }];
+  if (level) filter.level = String(level);
+  if (state) filter.state = String(state);
+  if (category) filter.category = String(category);
   const skip = (Number(page) - 1) * Number(limit);
   const [items, total] = await Promise.all([
     Scheme.find(filter).sort({ name: 1 }).skip(skip).limit(Number(limit)).lean(),

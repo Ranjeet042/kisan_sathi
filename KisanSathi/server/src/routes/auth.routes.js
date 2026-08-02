@@ -17,7 +17,7 @@ r.post(
   body('phone').isString().isLength({ min: 8, max: 15 }),
   body('email').isEmail(),
   body('password').isString().isLength({ min: 6, max: 72 }),
-  body('otp').optional().isString().isLength({ min: 6, max: 6 }),
+  body('otp').isString().isLength({ min: 6, max: 6 }),
   validate,
   ctrl.register,
 );

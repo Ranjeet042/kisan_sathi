@@ -7,12 +7,14 @@ import { signToken } from '../services/token.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { isSupportedLang } from '../utils/languages.js';
+import { containsRegex } from '../utils/regex.js';
 
 const registerSchema = z.object({
   name: z.string().min(2).max(80),
   phone: z.string().min(8).max(15),
   email: z.string().email(),
   password: z.string().min(6).max(72),
+  otp: z.string().length(6),
   language: z.string().refine(isSupportedLang, 'unsupported language').optional(),
   farm: z.object({
     name: z.string().optional(),
@@ -28,33 +30,30 @@ const registerSchema = z.object({
 
 export const register = asyncHandler(async (req, res) => {
   const body = registerSchema.parse(req.body);
-  
-  // Verify OTP if provided
-  if (body.otp) {
-    const email = body.email.toLowerCase().trim();
-    const storedOtpData = req.app.locals.registrationOtps?.[email];
-    
-    if (!storedOtpData) {
-      throw new ApiError(400, 'OTP expired or not found. Please request a new OTP', 'otp_invalid');
-    }
-    
-    if (storedOtpData.expires < new Date()) {
-      delete req.app.locals.registrationOtps[email];
-      throw new ApiError(400, 'OTP expired. Please request a new OTP', 'otp_expired');
-    }
-    
-    const otpValid = await bcrypt.compare(body.otp, storedOtpData.otpHash);
-    if (!otpValid) {
-      throw new ApiError(400, 'Invalid OTP', 'otp_invalid');
-    }
-    
-    // OTP verified, remove it from storage
-    delete req.app.locals.registrationOtps[email];
+
+  // Email ownership must be proven with the emailed OTP before an account is created.
+  const email = body.email.toLowerCase().trim();
+  const storedOtpData = req.app.locals.registrationOtps?.[email];
+
+  if (!storedOtpData) {
+    throw new ApiError(400, 'OTP expired or not found. Please request a new OTP', 'otp_invalid');
   }
+
+  if (storedOtpData.expires < new Date()) {
+    delete req.app.locals.registrationOtps[email];
+    throw new ApiError(400, 'OTP expired. Please request a new OTP', 'otp_expired');
+  }
+
+  const otpValid = await bcrypt.compare(body.otp, storedOtpData.otpHash);
+  if (!otpValid) {
+    throw new ApiError(400, 'Invalid OTP', 'otp_invalid');
+  }
+
+  delete req.app.locals.registrationOtps[email];
 
   const exists = await User.findOne({ phone: body.phone }).lean();
   if (exists) throw new ApiError(409, 'Phone already registered', 'phone_in_use');
-  const emailTaken = await User.findOne({ email: body.email.toLowerCase().trim() }).lean();
+  const emailTaken = await User.findOne({ email }).lean();
   if (emailTaken) throw new ApiError(409, 'Email already registered', 'email_in_use');
 
   const passwordHash = await User.hashPassword(body.password);
@@ -65,7 +64,7 @@ export const register = asyncHandler(async (req, res) => {
     passwordHash,
     language: body.language || 'en',
     farm: body.farm || {},
-    isEmailVerified: !!body.otp, // Mark email as verified if OTP was provided
+    isEmailVerified: true,
   });
   const token = signToken({ sub: user._id.toString(), role: user.role });
   res.status(201).json({ token, user: user.toSafeJSON() });
@@ -88,7 +87,7 @@ export const login = asyncHandler(async (req, res) => {
 });
 
 export const me = asyncHandler(async (req, res) => {
-  const user = await User.findById(req.userId).lean();
+  const user = await User.findById(req.userId).select('-passwordHash').lean();
   if (!user) throw new ApiError(404, 'User not found', 'not_found');
   res.json({ user });
 });
@@ -256,16 +255,16 @@ export const adminListUsers = asyncHandler(async (req, res) => {
   const { q = '', page = 1, limit = 20, role } = req.query;
   const filter = {};
   if (q) filter.$or = [
-    { name: { $regex: q, $options: 'i' } },
-    { phone: { $regex: q, $options: 'i' } },
+    { name: containsRegex(q) },
+    { phone: containsRegex(q) },
   ];
-  if (role) filter.role = role;
+  if (role) filter.role = String(role);
   const skip = (Number(page) - 1) * Number(limit);
   const [users, total] = await Promise.all([
-    User.find(filter).sort({ createdAt: -1 }).skip(skip).limit(Number(limit)).lean(),
+    User.find(filter).select('-passwordHash').sort({ createdAt: -1 }).skip(skip).limit(Number(limit)).lean(),
     User.countDocuments(filter),
   ]);
-  res.json({ users: users.map((u) => ({ ...u, passwordHash: undefined })), total, page: Number(page), limit: Number(limit) });
+  res.json({ users, total, page: Number(page), limit: Number(limit) });
 });
 
 export const adminSetActive = asyncHandler(async (req, res) => {

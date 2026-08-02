@@ -8,6 +8,7 @@ import { Listing } from '../models/Listing.js';
 import { ApiError } from '../utils/ApiError.js';
 import { upload } from "../middleware/upload.middleware.js";
 import { uploadImage } from '../utils/cloudinary.js';
+import { containsRegex } from '../utils/regex.js';
 const r = Router();
 
 const listingSchema = z.object({
@@ -33,10 +34,10 @@ const listingSchema = z.object({
 r.get('/', authOptional, asyncHandler(async (req, res) => {
   const { q = '', type, district, state, near, page = 1, limit = 20 } = req.query;
   const filter = { status: 'active' };
-  if (q) filter.title = { $regex: q, $options: 'i' };
-  if (type) filter.type = type;
-  if (district) filter['location.district'] = district;
-  if (state) filter['location.state'] = state;
+  if (q) filter.title = containsRegex(q);
+  if (type) filter.type = String(type);
+  if (district) filter['location.district'] = String(district);
+  if (state) filter['location.state'] = String(state);
   if (near) {
     const [lat, lon, radiusKm = 50] = String(near).split(',').map(Number);
     if (!isNaN(lat) && !isNaN(lon)) {
