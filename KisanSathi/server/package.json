@@ -8,7 +8,8 @@
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
     "seed": "node src/seed/run.js",
-    "test": "node --env-file=.env.test --test tests/**/*.test.js"
+    "test": "node --env-file=tests/test.env --test tests/",
+    "test:coverage": "node --env-file=tests/test.env --test --experimental-test-coverage tests/"
   },
   "dependencies": {
     "axios": "^1.7.7",

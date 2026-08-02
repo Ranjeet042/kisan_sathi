@@ -17,6 +17,7 @@ function Probe() {
       <span data-testid="authed">{String(isAuthed)}</span>
       <span data-testid="user">{user?.name || 'none'}</span>
       <button onClick={() => login('tok-123', { name: 'Rajesh' })}>login</button>
+      <button onClick={() => login('tok-456', { name: 'Sunita', language: 'pa' })}>login-pa</button>
       <button onClick={logout}>logout</button>
     </div>
   );
@@ -57,6 +58,18 @@ describe('AuthContext', () => {
     fireEvent.click(screen.getByText('logout'));
     expect(screen.getByTestId('authed').textContent).toBe('false');
     expect(localStorage.getItem('kisansathi.token')).toBeNull();
+  });
+
+  it('login applies the user saved language and logout leaves it alone', async () => {
+    render(<AuthProvider><Probe /></AuthProvider>);
+    await waitFor(() => expect(screen.getByTestId('ready').textContent).toBe('true'));
+
+    fireEvent.click(screen.getByText('login-pa'));
+    await waitFor(() => expect(localStorage.getItem('kisansathi.lang')).toBe('pa'));
+
+    fireEvent.click(screen.getByText('logout'));
+    expect(screen.getByTestId('authed').textContent).toBe('false');
+    expect(localStorage.getItem('kisansathi.lang')).toBe('pa');
   });
 
   it('validates a stored token against /auth/me on mount', async () => {
