@@ -29,6 +29,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
         navigateFallback: '/index.html',
+        navigateFallbackDenylist: [/^\/api/, /^\/uploads/, /^\/ml/],
         runtimeCaching: [
           {
             // Read-only advisory/reference data: serve the cached copy
