@@ -41,6 +41,11 @@ export function AuthProvider({ children }) {
     setUser(newUser);
     localStorage.setItem('kisansathi.token', newToken);
     localStorage.setItem('kisansathi.user', JSON.stringify(newUser));
+
+    if (newUser?.language) {
+      i18n.changeLanguage(newUser.language);
+      localStorage.setItem('kisansathi.lang', newUser.language);
+    }
   };
 
   const logout = () => {
@@ -48,11 +53,6 @@ export function AuthProvider({ children }) {
     setUser(null);
     localStorage.removeItem('kisansathi.token');
     localStorage.removeItem('kisansathi.user');
-
-    if (newUser?.language) {
-      i18n.changeLanguage(newUser.language);
-      localStorage.setItem('kisansathi.lang', newUser.language);
-    }
   };
 
   const value = useMemo(() => ({ user, token, ready, login, logout, isAuthed: !!token }), [user, token, ready]);
