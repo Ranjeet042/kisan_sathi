@@ -18,6 +18,7 @@ export default function CropRecommendation() {
   const [loading, setLoading] = useState(false);
   const [yieldFor, setYieldFor] = useState(null);
   const [prediction, setPrediction] = useState(null);
+  const [error, setError] = useState(null);
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -26,9 +27,13 @@ export default function CropRecommendation() {
     setLoading(true);
     setRecs(null);
     setPrediction(null);
+    setError(null);
     try {
       const res = await recommendCrops({ ...form, language });
       setRecs(res.recommendations);
+    } catch (err) {
+      console.error('[cropRec] recommendation failed:', err);
+      setError(err?.response?.data?.error?.message || t('common.error'));
     } finally {
       setLoading(false);
     }
@@ -37,6 +42,7 @@ export default function CropRecommendation() {
   const estimateYield = async (slug) => {
     setYieldFor(slug);
     setPrediction(null);
+    setError(null);
     try {
       const res = await predictYield({
         cropSlug: slug,
@@ -50,8 +56,10 @@ export default function CropRecommendation() {
         district: form.district,
       });
       setPrediction(res.prediction);
-    } catch {
+    } catch (err) {
+      console.error('[cropRec] yield prediction failed:', err);
       setPrediction(null);
+      setError(err?.response?.data?.error?.message || t('common.error'));
     }
   };
 
@@ -62,6 +70,9 @@ export default function CropRecommendation() {
         animate={{ opacity: 1, y: 0 }}
       >
         <h1 className="font-display text-3xl font-bold text-slate-900">{t('cropRec.title')}</h1>
+        {error && (
+          <p role="alert" className="mt-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-700">{error}</p>
+        )}
         <p className="text-slate-600 mt-2">Get personalized crop recommendations based on your soil, climate, and location</p>
       </motion.div>
 

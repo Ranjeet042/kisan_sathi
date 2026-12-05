@@ -13,8 +13,9 @@ export function startSchedulers() {
   // rain/heatwave/frost threshold is crossed.
   const weatherTimer = setInterval(() => {
     import('./weather.service.js')
-      .then(({ runWeatherAlertSweep }) => runWeatherAlertSweep().catch(() => {}))
-      .catch(() => {});
+      .then(({ runWeatherAlertSweep }) => runWeatherAlertSweep())
+      // eslint-disable-next-line no-console
+      .catch((err) => console.error('[scheduler] weather alert sweep failed:', err?.message || err));
   }, 30 * 60_000);
   timers.push(weatherTimer);
 
@@ -24,7 +25,8 @@ export function startSchedulers() {
     const delay = 60 * 60 * 1000; // 1 hour for testing
     
     const monthlyTimer = setTimeout(() => {
-      runMonthlyRetraining().catch(() => {});
+      // eslint-disable-next-line no-console
+      runMonthlyRetraining().catch((err) => console.error('[scheduler] monthly retraining failed:', err?.message || err));
       // Schedule next run
       scheduleMonthlyRetraining();
     }, delay);
@@ -86,12 +88,8 @@ async function runMonthlyRetraining() {
 
 export function stopSchedulers() {
   timers.forEach(timer => {
-    try {
-      clearInterval(timer);
-    } catch (e) {}
-    try {
-      clearTimeout(timer);
-    } catch (e) {}
+    clearInterval(timer);
+    clearTimeout(timer);
   });
   timers = [];
 }

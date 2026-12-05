@@ -97,6 +97,7 @@ r.post('/diagnose', authRequired, asyncHandler(async (req, res) => {
   try {
     result = await diagnoseDisease(input);
   } catch (err) {
+    console.error('[disease] text diagnosis failed, returning degraded advice:', err?.message || err);
     result = {
       disease: 'unknown',
       confidence: 0,

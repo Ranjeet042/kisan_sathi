@@ -54,7 +54,9 @@ export async function mlHealthy() {
   try {
     await client.get('/healthz', { timeout: 3000 });
     return true;
-  } catch {
+  } catch (err) {
+    // eslint-disable-next-line no-console
+    console.warn('[ml] health check failed:', err?.message || err);
     return false;
   }
 }

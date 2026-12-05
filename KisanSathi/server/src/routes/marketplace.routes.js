@@ -73,7 +73,11 @@ r.post(
   asyncHandler(async (req, res) => {
 
     if (req.body.location) {
-      req.body.location = JSON.parse(req.body.location);
+      try {
+        req.body.location = JSON.parse(req.body.location);
+      } catch {
+        throw new ApiError(400, 'location must be valid JSON', 'validation_error');
+      }
     }
 
     req.body.quantityKg = Number(req.body.quantityKg || 0);
@@ -94,19 +98,17 @@ r.post(
               return url;
             } catch (uploadError) {
               console.error('[marketplace] Image upload failed for file:', file.originalname, uploadError);
-              // Fallback to local path if Cloudinary fails
-              const fallbackUrl = `/uploads/marketplace/${file.originalname || 'unknown'}`;
-              console.log('[marketplace] Using fallback URL:', fallbackUrl);
-              return fallbackUrl;
+              throw uploadError;
             }
           })
         );
         data.images = imageUrls;
         console.log('[marketplace] Final image URLs:', data.images);
       } catch (error) {
+        // Storing a listing with fabricated or missing image URLs silently loses
+        // the seller's photos — fail the request so they can retry.
         console.error('[marketplace] Image upload error:', error);
-        // Fallback to empty array if all uploads fail
-        data.images = [];
+        throw new ApiError(502, 'Could not upload listing images, please try again', 'image_upload_failed');
       }
     } else {
       console.log('[marketplace] No files provided for upload');

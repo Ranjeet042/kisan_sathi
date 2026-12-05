@@ -1,5 +1,5 @@
 import multer from "multer";
-import path from "path";
+import { ApiError } from "../utils/ApiError.js";
 
 // Use memory storage for Cloudinary uploads (no local file storage needed)
 const storage = multer.memoryStorage();
@@ -17,7 +17,7 @@ export const upload = multer({
     if (file.mimetype.startsWith('image/')) {
       cb(null, true);
     } else {
-      cb(new Error('Only image files are allowed'), false);
+      cb(new ApiError(400, 'Only image files are allowed', 'invalid_file_type'), false);
     }
   }
 });
