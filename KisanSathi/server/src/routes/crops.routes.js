@@ -3,6 +3,7 @@
 import { Router } from 'express';
 import { Crop } from '../models/Crop.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { containsRegex } from '../utils/regex.js';
 
 const r = Router();
 
@@ -20,11 +21,11 @@ r.get('/', asyncHandler(async (req, res) => {
   const { q = '', season, soil, limit = 100, lang } = req.query;
   const filter = {};
   if (q) filter.$or = [
-    { name: { $regex: q, $options: 'i' } },
-    { slug: { $regex: q, $options: 'i' } },
+    { name: containsRegex(q) },
+    { slug: containsRegex(q) },
   ];
-  if (season) filter.seasons = season;
-  if (soil) filter.soilTypes = soil;
+  if (season) filter.seasons = String(season);
+  if (soil) filter.soilTypes = String(soil);
   const items = await Crop.find(filter).limit(Number(limit)).lean();
   res.json({ items: items.map((it) => localize(it, lang)) });
 }));

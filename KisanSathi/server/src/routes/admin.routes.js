@@ -14,6 +14,7 @@ import { mlHealthy, recordUnverifiedSample } from '../services/ai/ml.client.js';
 import { deleteImage, extractPublicId } from '../utils/cloudinary.js';
 import axios from 'axios';
 import { config } from '../config/env.js';
+import { containsRegex } from '../utils/regex.js';
 
 const r = Router();
 r.use(authRequired, requireRole('admin'));
@@ -77,7 +78,7 @@ r.get('/disease-reports', asyncHandler(async (req, res) => {
   if (cropSlug) filter.cropSlug = cropSlug;
   
   // Filter by disease name
-  if (disease) filter['diagnosis.disease'] = { $regex: disease, $options: 'i' };
+  if (disease) filter['diagnosis.disease'] = containsRegex(disease);
   
   // Filter by confidence range
   if (minConfidence || maxConfidence) {
@@ -111,7 +112,7 @@ r.get('/disease-reports', asyncHandler(async (req, res) => {
   if (noResponse === 'true') {
     filter.$or = [
       { 'diagnosis.disease': 'unknown' },
-      { 'diagnosis.disease': { $regex: 'unknown', $options: 'i' } },
+      { 'diagnosis.disease': containsRegex('unknown') },
       { 'diagnosis.confidence': { $lt: 0.5 } }
     ];
   }
@@ -119,8 +120,9 @@ r.get('/disease-reports', asyncHandler(async (req, res) => {
   const skip = (Number(page) - 1) * Number(limit);
   
   // Sort options
-  const sortOptions = {};
-  sortOptions[sortBy] = sortOrder === 'desc' ? -1 : 1;
+  const sortableFields = ['createdAt', 'updatedAt', 'cropSlug', 'diagnosis.confidence', 'diagnosis.disease'];
+  const sortField = sortableFields.includes(String(sortBy)) ? String(sortBy) : 'createdAt';
+  const sortOptions = { [sortField]: sortOrder === 'desc' ? -1 : 1 };
   
   const [reports, total] = await Promise.all([
     DiseaseReport.find(filter)
