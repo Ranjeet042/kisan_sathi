@@ -2,8 +2,7 @@
 // refresh, ML retraining). Intentionally simple — no need for BullMQ at this scale.
 
 import { config } from '../config/env.js';
-import axios from 'axios';
-import { PendingTrainingImage } from '../models/PendingTrainingImage.js';
+import { retrainFromApprovedImages } from './ai/retraining.service.js';
 
 let timers = [];
 
@@ -43,38 +42,16 @@ async function runMonthlyRetraining() {
     // eslint-disable-next-line no-console
     console.log('[scheduler] Starting monthly ML model retraining...');
     
-    // Get approved training images from MongoDB with Cloudinary URLs
-    const approvedImages = await PendingTrainingImage.find({ 
-      status: 'approved',
-      imageUrl: { $exists: true, $ne: null }
-    }).select('imageUrl cropSlug diagnosis suggestedClass confidence').lean();
+    const result = await retrainFromApprovedImages();
 
-    if (approvedImages.length === 0) {
+    if (!result) {
       // eslint-disable-next-line no-console
       console.log('[scheduler] No approved training images found, skipping retraining');
       return;
     }
 
-    const response = await axios.post(`${config.ML_SERVICE_URL}/api/disease/retrain`, {
-      images: approvedImages.map(img => ({
-        imageUrl: img.imageUrl,
-        cropSlug: img.cropSlug,
-        diagnosis: img.suggestedClass || img.diagnosis,
-        confidence: img.confidence,
-      })),
-      timeout: 1800000, // 30 minutes timeout
-    });
-    
-    // Mark images as trained if training was successful
-    if (response.data.status === 'success') {
-      await PendingTrainingImage.updateMany(
-        { status: 'approved', imageUrl: { $in: approvedImages.map(img => img.imageUrl) } },
-        { status: 'added_to_dataset', reviewedAt: new Date() }
-      );
-    }
-    
     // eslint-disable-next-line no-console
-    console.log('[scheduler] Monthly ML retraining completed:', response.data);
+    console.log('[scheduler] Monthly ML retraining completed:', result);
     
     // Create notification for admins about retraining completion
     // (This would require admin user IDs - simplified for now)

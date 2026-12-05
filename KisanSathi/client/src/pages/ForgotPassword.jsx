@@ -3,7 +3,10 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { forgotPassword, resetPassword } from '../api/auth.js';
-import { Mail, Lock, ArrowRight, AlertCircle, Sprout, Check } from 'lucide-react';
+import { getErrorMessage } from '../lib/apiError.js';
+import FormError from '../components/FormError.jsx';
+import SubmitButton from '../components/SubmitButton.jsx';
+import { Mail, Lock, ArrowRight, Sprout, Check } from 'lucide-react';
 
 export default function ForgotPassword() {
   const { t } = useTranslation();
@@ -30,7 +33,7 @@ export default function ForgotPassword() {
       setStep(2);
     } catch (err) {
       console.error('OTP request error:', err);
-      setError(err?.response?.data?.error?.message || t('common.error'));
+      setError(getErrorMessage(err, t('common.error')));
     } finally {
       setLoading(false);
     }
@@ -44,7 +47,7 @@ export default function ForgotPassword() {
       await resetPassword({ email, otp, newPassword });
       navigate('/login', { replace: true, state: { resetDone: true } });
     } catch (err) {
-      setError(err?.response?.data?.error?.message || t('common.error'));
+      setError(getErrorMessage(err, t('common.error')));
     } finally {
       setLoading(false);
     }
@@ -103,40 +106,19 @@ export default function ForgotPassword() {
                 </div>
               </motion.div>
 
-              {error && (
-                <motion.div
-                  initial={{ opacity: 0, y: -10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="flex items-center gap-2 text-sm text-red-600 bg-red-50 p-3 rounded-xl"
-                >
-                  <AlertCircle className="h-5 w-5 flex-shrink-0" />
-                  <span>{error}</span>
-                </motion.div>
-              )}
+              <FormError message={error} />
 
-              <motion.button
+              <SubmitButton
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.3 }}
-                type="submit"
                 className="group w-full rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 px-6 py-3 font-semibold text-white shadow-lg shadow-emerald-500/30 transition-all hover:from-emerald-700 hover:to-emerald-600 hover:shadow-xl hover:shadow-emerald-500/40 hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
-                disabled={loading}
+                loading={loading}
+                loadingLabel={t('common.loading')}
               >
-                {loading ? (
-                  <span className="flex items-center justify-center gap-2">
-                    <svg className="h-5 w-5 animate-spin" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                    </svg>
-                    {t('common.loading')}
-                  </span>
-                ) : (
-                  <span className="flex items-center justify-center gap-2">
-                    {t('auth.sendOtp') || 'OTP bhejein'}
-                    <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
-                  </span>
-                )}
-              </motion.button>
+                {t('auth.sendOtp') || 'OTP bhejein'}
+                <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
+              </SubmitButton>
             </form>
           ) : (
             <form className="mt-6 space-y-5" onSubmit={submitReset}>
@@ -196,40 +178,19 @@ export default function ForgotPassword() {
                 </motion.div>
               )}
 
-              {error && (
-                <motion.div
-                  initial={{ opacity: 0, y: -10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="flex items-center gap-2 text-sm text-red-600 bg-red-50 p-3 rounded-xl"
-                >
-                  <AlertCircle className="h-5 w-5 flex-shrink-0" />
-                  <span>{error}</span>
-                </motion.div>
-              )}
+              <FormError message={error} />
 
-              <motion.button
+              <SubmitButton
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.3 }}
-                type="submit"
                 className="group w-full rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 px-6 py-3 font-semibold text-white shadow-lg shadow-emerald-500/30 transition-all hover:from-emerald-700 hover:to-emerald-600 hover:shadow-xl hover:shadow-emerald-500/40 hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
-                disabled={loading}
+                loading={loading}
+                loadingLabel={t('common.loading')}
               >
-                {loading ? (
-                  <span className="flex items-center justify-center gap-2">
-                    <svg className="h-5 w-5 animate-spin" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                    </svg>
-                    {t('common.loading')}
-                  </span>
-                ) : (
-                  <span className="flex items-center justify-center gap-2">
-                    {t('auth.resetPassword') || 'Password reset karein'}
-                    <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
-                  </span>
-                )}
-              </motion.button>
+                {t('auth.resetPassword') || 'Password reset karein'}
+                <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
+              </SubmitButton>
 
               <motion.button
                 initial={{ opacity: 0, y: 10 }}

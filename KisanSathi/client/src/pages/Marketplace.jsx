@@ -7,6 +7,7 @@ import { listListings } from '../api/marketplace.js';
 import { useGeolocation } from '../hooks/useGeolocation.js';
 import { assetUrl } from '../lib/assetUrl.js';
 import { distanceKm } from '../lib/geo.js';
+import PageHeader from '../components/PageHeader.jsx';
 
 const TYPE_COLORS = {
   crop: 'bg-emerald-50 text-emerald-700 border-emerald-200',
@@ -56,15 +57,10 @@ export default function Marketplace() {
 
   return (
     <div className="space-y-8">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="flex flex-wrap items-center justify-between gap-4"
+      <PageHeader
+        title={t('marketplace.title')}
+        subtitle={t('marketplace.subtitle') || 'Fasal, beej, khaad aur equipment — seedhe kisano se'}
       >
-        <div>
-          <h1 className="font-display text-3xl font-bold text-slate-900">{t('marketplace.title')}</h1>
-          <p className="text-slate-600 mt-2">{t('marketplace.subtitle') || 'Fasal, beej, khaad aur equipment — seedhe kisano se'}</p>
-        </div>
         <motion.div
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
@@ -73,7 +69,7 @@ export default function Marketplace() {
             <Plus size={18} /> {t('marketplace.newListing')}
           </Link>
         </motion.div>
-      </motion.div>
+      </PageHeader>
 
       <motion.div
         initial={{ opacity: 0, y: 20 }}

@@ -7,6 +7,10 @@ import { listCrops } from '../api/crops.js';
 import { useLang } from '../context/LangContext.jsx';
 import VoiceInput from '../components/VoiceInput.jsx';
 import VoiceOutput from '../components/VoiceOutput.jsx';
+import FormError from '../components/FormError.jsx';
+import PageHeader from '../components/PageHeader.jsx';
+import SubmitButton from '../components/SubmitButton.jsx';
+import { getErrorMessage } from '../lib/apiError.js';
 
 export default function DiseaseDetection() {
   const { t } = useTranslation();
@@ -109,7 +113,7 @@ export default function DiseaseDetection() {
       if (err?.response?.status === 422 && err?.response?.data?.error === 'Invalid image') {
         setError(err?.response?.data?.message || 'Invalid image uploaded. Please upload a clear photo of a plant, leaf, fruit, or vegetable.');
       } else {
-        setError(err?.response?.data?.error?.message || err?.response?.数据?.detail || t('disease.errorGeneric'));
+        setError(getErrorMessage(err, t('disease.errorGeneric')));
       }
     } finally {
       setLoading(false);
@@ -118,13 +122,10 @@ export default function DiseaseDetection() {
 
   return (
     <div className="space-y-8">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-      >
-        <h1 className="font-display text-3xl font-bold text-slate-900">{t('disease.title') || 'Crop Disease Diagnosis'}</h1>
-        <p className="text-slate-600 mt-2">AI-powered disease detection for your crops using images or symptom descriptions</p>
-      </motion.div>
+      <PageHeader
+        title={t('disease.title') || 'Crop Disease Diagnosis'}
+        subtitle="AI-powered disease detection for your crops using images or symptom descriptions"
+      />
 
       <motion.div
         initial={{ opacity: 0, y: 20 }}
@@ -273,38 +274,17 @@ export default function DiseaseDetection() {
           </motion.div>
         )}
 
-        {error && (
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="flex items-center gap-2 text-sm font-semibold text-red-600 bg-red-50 p-4 rounded-2xl border border-red-200"
-          >
-            <AlertTriangle size={18} className="flex-shrink-0" />
-            <span>{error}</span>
-          </motion.div>
-        )}
-        <motion.button 
-          type="submit" 
+        <FormError message={error} variant="bordered" icon={AlertTriangle} />
+        <SubmitButton
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
           className="w-full flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-emerald-500 px-8 py-4 font-semibold text-white shadow-lg shadow-emerald-500/30 transition-all hover:from-emerald-700 hover:to-emerald-600 hover:shadow-xl hover:shadow-emerald-500/40 disabled:opacity-50 disabled:cursor-not-allowed" 
-          disabled={loading}
+          loading={loading}
+          loadingLabel={t('disease.diagnosing') || 'Analyzing...'}
         >
-          {loading ? (
-            <span className="flex items-center justify-center gap-2">
-              <svg className="h-5 w-5 animate-spin" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-              </svg>
-              {t('disease.diagnosing') || 'Analyzing...'}
-            </span>
-          ) : (
-            <span className="flex items-center justify-center gap-2">
-              <Sparkles size={18} />
-              {t('disease.diagnoseBtn') || 'Diagnose Disease'}
-            </span>
-          )}
-        </motion.button>
+          <Sparkles size={18} />
+          {t('disease.diagnoseBtn') || 'Diagnose Disease'}
+        </SubmitButton>
       </motion.form>
 
       {/* Structured Farmer Friendly Diagnosis Result Card */}

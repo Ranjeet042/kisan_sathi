@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import {
   Landmark, Building2, Banknote, Sprout, HandCoins, ExternalLink, FileText, X, SlidersHorizontal, Sparkles, ArrowRight, Search, Filter
 } from 'lucide-react';
+import PageHeader from '../components/PageHeader.jsx';
 
 // ---------------------------------------------------------------------------
 // All 28 states + 8 union territories of India.
@@ -251,13 +252,10 @@ export default function LoanEligibility() {
 
   return (
     <div className="space-y-8">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-      >
-        <h1 className="font-display text-3xl font-bold text-slate-900">{t('loanPage.title')}</h1>
-        <p className="mt-2 text-slate-600">{t('loanPage.subtitle')}</p>
-      </motion.div>
+      <PageHeader
+        title={t('loanPage.title')}
+        subtitle={t('loanPage.subtitle')}
+      />
 
       {/* Eligibility checker */}
       <motion.form

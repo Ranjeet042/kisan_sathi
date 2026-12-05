@@ -11,9 +11,9 @@ import { DiseaseReport } from '../models/DiseaseReport.js';
 import { Scheme } from '../models/Scheme.js';
 import { PendingTrainingImage } from '../models/PendingTrainingImage.js';
 import { mlHealthy, recordUnverifiedSample } from '../services/ai/ml.client.js';
+import { retrainFromApprovedImages } from '../services/ai/retraining.service.js';
 import { deleteImage, extractPublicId } from '../utils/cloudinary.js';
-import axios from 'axios';
-import { config } from '../config/env.js';
+import { paginate, parsePagination } from '../utils/pagination.js';
 
 const r = Router();
 r.use(authRequired, requireRole('admin'));
@@ -56,8 +56,6 @@ r.get('/stats', asyncHandler(async (req, res) => {
 // Disease Report Management for Admin
 r.get('/disease-reports', asyncHandler(async (req, res) => {
   const { 
-    page = 1, 
-    limit = 20, 
     cropSlug, 
     disease, 
     minConfidence, 
@@ -116,27 +114,21 @@ r.get('/disease-reports', asyncHandler(async (req, res) => {
     ];
   }
   
-  const skip = (Number(page) - 1) * Number(limit);
-  
   // Sort options
   const sortOptions = {};
   sortOptions[sortBy] = sortOrder === 'desc' ? -1 : 1;
   
-  const [reports, total] = await Promise.all([
-    DiseaseReport.find(filter)
-      .sort(sortOptions)
-      .skip(skip)
-      .limit(Number(limit))
-      .populate('user', 'name phone email farm')
-      .lean(),
-    DiseaseReport.countDocuments(filter),
-  ]);
+  const { items: reports, total, page, limit } = await paginate(DiseaseReport, filter, {
+    ...parsePagination(req.query),
+    sort: sortOptions,
+    refine: (query) => query.populate('user', 'name phone email farm').lean(),
+  });
   
   res.json({ 
     reports, 
     total, 
-    page: Number(page), 
-    limit: Number(limit),
+    page, 
+    limit,
     filters: { cropSlug, disease, minConfidence, maxConfidence, hasImage, startDate, endDate, olderThanDays, noResponse }
   });
 }));
@@ -317,26 +309,18 @@ r.post('/disease-reports/cleanup', asyncHandler(async (req, res) => {
 
 // List pending training images for ML model improvement
 r.get('/pending-training-images', asyncHandler(async (req, res) => {
-  const { status, cropSlug, page = 1, limit = 50 } = req.query;
+  const { status, cropSlug } = req.query;
   
   const filter = {};
   if (status) filter.status = status;
   if (cropSlug) filter.cropSlug = cropSlug;
   
-  const skip = (Number(page) - 1) * Number(limit);
+  const { items: images, total, page, limit } = await paginate(PendingTrainingImage, filter, {
+    ...parsePagination(req.query, { defaultLimit: 50 }),
+    refine: (query) => query.populate('user', 'name phone').populate('reviewedBy', 'name').lean(),
+  });
   
-  const [images, total] = await Promise.all([
-    PendingTrainingImage.find(filter)
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(Number(limit))
-      .populate('user', 'name phone')
-      .populate('reviewedBy', 'name')
-      .lean(),
-    PendingTrainingImage.countDocuments(filter),
-  ]);
-  
-  res.json({ images, total, page: Number(page), limit: Number(limit) });
+  res.json({ images, total, page, limit });
 }));
 
 // Update pending training image status
@@ -378,46 +362,23 @@ r.post('/ml/retrain', asyncHandler(async (req, res) => {
   }
 
   try {
-    // Get approved training images from MongoDB with Cloudinary URLs
-    const approvedImages = await PendingTrainingImage.find({ 
-      status: 'approved',
-      imageUrl: { $exists: true, $ne: null }
-    }).select('imageUrl cropSlug diagnosis suggestedClass confidence').lean();
+    const result = await retrainFromApprovedImages();
 
-    if (approvedImages.length === 0) {
+    if (!result) {
       return res.status(400).json({ 
         error: { code: 'no_training_data', message: 'No approved training images found' } 
       });
     }
 
-    // Send Cloudinary URLs to ML service for retraining
-    const response = await axios.post(`${config.ML_SERVICE_URL}/api/disease/retrain`, {
-      images: approvedImages.map(img => ({
-        imageUrl: img.imageUrl,
-        cropSlug: img.cropSlug,
-        diagnosis: img.suggestedClass || img.diagnosis,
-        confidence: img.confidence,
-      })),
-      timeout: 1800000, // 30 minutes timeout for training
-    });
-    
-    // Mark images as trained if training was successful
-    if (response.data.status === 'success') {
-      await PendingTrainingImage.updateMany(
-        { status: 'approved', imageUrl: { $in: approvedImages.map(img => img.imageUrl) } },
-        { status: 'added_to_dataset', reviewedAt: new Date() }
-      );
-    }
-    
     res.json({ 
-      success: response.data.status === 'success',
-      message: response.data.message,
-      imagesProcessed: response.data.images_processed,
-      trainingDuration: response.data.training_duration_seconds,
-      validation: response.data.validation,
-      trainingLogs: response.data.training_logs,
-      modelPath: response.data.model_path,
-      backupPath: response.data.backup_path,
+      success: result.status === 'success',
+      message: result.message,
+      imagesProcessed: result.images_processed,
+      trainingDuration: result.training_duration_seconds,
+      validation: result.validation,
+      trainingLogs: result.training_logs,
+      modelPath: result.model_path,
+      backupPath: result.backup_path,
     });
   } catch (err) {
     console.error('[admin] ML retraining failed:', err?.message || err);

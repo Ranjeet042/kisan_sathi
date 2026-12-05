@@ -4,21 +4,23 @@ import { Router } from 'express';
 import { authRequired } from '../middleware/auth.middleware.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { Notification } from '../models/Notification.js';
+import { paginate, parsePagination } from '../utils/pagination.js';
 
 const r = Router();
 r.use(authRequired);
 
 r.get('/', asyncHandler(async (req, res) => {
-  const { page = 1, limit = 50, unread } = req.query;
+  const { unread } = req.query;
   const filter = { user: req.userId };
   if (unread === 'true') filter.read = false;
-  const skip = (Number(page) - 1) * Number(limit);
-  const [items, total, unreadCount] = await Promise.all([
-    Notification.find(filter).sort({ createdAt: -1 }).skip(skip).limit(Number(limit)).lean(),
-    Notification.countDocuments(filter),
+  const [{ items, total, page, limit }, unreadCount] = await Promise.all([
+    paginate(Notification, filter, {
+      ...parsePagination(req.query, { defaultLimit: 50 }),
+      refine: (q) => q.lean(),
+    }),
     Notification.countDocuments({ user: req.userId, read: false }),
   ]);
-  res.json({ items, total, unreadCount, page: Number(page), limit: Number(limit) });
+  res.json({ items, total, unreadCount, page, limit });
 }));
 
 r.post('/:id/read', asyncHandler(async (req, res) => {

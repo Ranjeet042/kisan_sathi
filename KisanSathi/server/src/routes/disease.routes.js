@@ -11,8 +11,8 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import { diagnoseDisease, diagnoseDiseaseImage } from '../services/ai.service.js';
 import { classifyDiseaseML, classifyLocalML, validateLeafML, recordUnverifiedSample } from '../services/ai/ml.client.js';
 import { DiseaseReport } from '../models/DiseaseReport.js';
-import { Notification } from '../models/Notification.js';
 import { PendingTrainingImage } from '../models/PendingTrainingImage.js';
+import { parseSymptoms, saveDiagnosis } from '../services/diseaseReport.service.js';
 import { registerCropIfNew } from '../controllers/crop.controller.js';
 import { isSupportedLang } from '../utils/languages.js';
 import { uploadImage } from '../utils/cloudinary.js';
@@ -113,30 +113,13 @@ r.post('/diagnose', authRequired, asyncHandler(async (req, res) => {
   const finalCropName = result?.detectedCropName || input.cropSlug;
   await registerCropIfNew(result?.detectedCropName || input.cropSlug, { confidence: result?.confidence || 0 });
 
-  const report = await DiseaseReport.create({
-    user: req.userId,
+  const report = await saveDiagnosis({
+    userId: req.userId,
     cropSlug: finalCropSlug,
-    diagnosis: {
-      disease: result.disease || 'unknown',
-      confidence: Number(result.confidence || 0),
-      symptoms: input.symptoms.split(/[,;.\n]/).map((s) => s.trim()).filter(Boolean).slice(0, 10),
-    },
-    treatments: {
-      chemical: result.chemical || [],
-      organic: result.organic || [],
-      prevention: result.prevention || [],
-    },
+    cropName: finalCropName,
+    symptoms: parseSymptoms(input.symptoms),
+    result,
     location: { lat: input.lat, lon: input.lon },
-  });
-
-  // Create notification for disease diagnosis
-  await Notification.create({
-    user: req.userId,
-    type: 'disease',
-    severity: result.confidence >= 0.7 ? 'warning' : 'info',
-    title: `Disease Detected: ${result.disease || 'Unknown'}`,
-    body: `Crop: ${finalCropName}. Confidence: ${Math.round((result.confidence || 0) * 100)}%. ${result.chemical?.length || 0} chemical treatments available.`,
-    data: { reportId: report._id, cropSlug: finalCropSlug, disease: result.disease },
   });
 
   // Return formatted payload with cropName & full diagnosis structure for UI
@@ -292,20 +275,13 @@ r.post(
       cloudinaryUrl = null;
     }
 
-    const report = await DiseaseReport.create({
-      user: req.userId,
+    const report = await saveDiagnosis({
+      userId: req.userId,
       cropSlug: finalCropSlug,
+      cropName: finalCropName,
       imageUrl: cloudinaryUrl,
-      diagnosis: {
-        disease: result.disease || 'unknown',
-        confidence: Number(result.confidence || 0),
-        symptoms: (result.signals && result.signals.length) ? result.signals : body.symptoms.split(/[,;.\n]/).map((s) => s.trim()).filter(Boolean).slice(0, 10),
-      },
-      treatments: {
-        chemical: result.chemical || [],
-        organic: result.organic || [],
-        prevention: result.prevention || [],
-      },
+      symptoms: (result.signals && result.signals.length) ? result.signals : parseSymptoms(body.symptoms),
+      result,
       location: { lat: body.lat, lon: body.lon },
     });
 
@@ -367,16 +343,6 @@ r.post(
         localConfidence: localResult?.confidence
       });
     }
-
-    // Create notification for disease diagnosis
-    await Notification.create({
-      user: req.userId,
-      type: 'disease',
-      severity: result.confidence >= 0.7 ? 'warning' : 'info',
-      title: `Disease Detected: ${result.disease || 'Unknown'}`,
-      body: `Crop: ${finalCropName}. Confidence: ${Math.round((result.confidence || 0) * 100)}%. ${result.chemical?.length || 0} chemical treatments available.`,
-      data: { reportId: report._id, cropSlug: finalCropSlug, disease: result.disease },
-    });
 
     // Pass enriched response to Frontend
     const formattedResult = {

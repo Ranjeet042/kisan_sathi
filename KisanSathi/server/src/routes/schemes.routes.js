@@ -7,23 +7,24 @@ import { Scheme } from '../models/Scheme.js';
 import { Notification } from '../models/Notification.js';
 import { explainSchemes } from '../services/ai.service.js';
 import { isSupportedLang } from '../utils/languages.js';
+import { paginate, parsePagination } from '../utils/pagination.js';
 import { authOptional, authRequired } from '../middleware/auth.middleware.js';
 
 const r = Router();
 
 r.get('/', asyncHandler(async (req, res) => {
-  const { q = '', level, state, category, page = 1, limit = 50 } = req.query;
+  const { q = '', level, state, category } = req.query;
   const filter = {};
   if (q) filter.$or = [{ name: { $regex: q, $options: 'i' } }, { slug: { $regex: q, $options: 'i' } }];
   if (level) filter.level = level;
   if (state) filter.state = state;
   if (category) filter.category = category;
-  const skip = (Number(page) - 1) * Number(limit);
-  const [items, total] = await Promise.all([
-    Scheme.find(filter).sort({ name: 1 }).skip(skip).limit(Number(limit)).lean(),
-    Scheme.countDocuments(filter),
-  ]);
-  res.json({ items, total, page: Number(page), limit: Number(limit) });
+  const { items, total, page, limit } = await paginate(Scheme, filter, {
+    ...parsePagination(req.query, { defaultLimit: 50 }),
+    sort: { name: 1 },
+    refine: (query) => query.lean(),
+  });
+  res.json({ items, total, page, limit });
 }));
 
 r.get('/:slug', asyncHandler(async (req, res) => {
